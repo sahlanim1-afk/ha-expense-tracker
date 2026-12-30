@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0d10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Expense &amp; Receipt Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./static/icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --card: #14161d;
+      --card2: #1b1e28;
+      --border: rgba(255,255,255,0.08);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --blue: #3b82f6;
+      --blue-soft: rgba(59,130,246,0.16);
+      --green: #10b981;
+      --green-soft: rgba(16,185,129,0.16);
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 84px;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 16px 14px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+    .ocr-pill {
+      font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer;
+    }
+    .ocr-pill.ai { color: #60a5fa; background: var(--blue-soft); border-color: rgba(59,130,246,0.4); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 16px; margin-bottom: 12px;
+    }
+    .sec-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--muted); margin: 0 0 10px;
+    }
+
+    /* Receipt uploader */
+    .drop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .photo-btn {
+      background: var(--card2); border: 1px dashed rgba(255,255,255,0.18);
+      border-radius: 14px; padding: 16px 10px; color: var(--text);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      text-align: center;
+    }
+    .photo-btn:hover { background: #232735; border-color: var(--blue); }
+    .photo-btn span.ico { font-size: 22px; }
+    .preview-box {
+      margin-top: 10px; display: none; position: relative;
+      background: #0b0c10; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .preview-box.show { display: block; }
+    .preview-box img { width: 100%; max-height: 220px; object-fit: contain; display: block; }
+    .preview-actions {
+      display: flex; gap: 8px; padding: 8px; background: var(--card2);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Form */
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500;
+    }
+    .input-row { display: flex; gap: 6px; }
+    input, select, textarea {
+      width: 100%; background: var(--card2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; font-size: 14px; outline: none; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); }
+    textarea { resize: vertical; min-height: 58px; }
+    .add-mini {
+      flex-shrink: 0; width: 40px; border-radius: 11px;
+      background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      font-size: 18px; font-weight: 600; cursor: pointer;
+    }
+    .add-mini:hover { border-color: var(--blue); color: #60a5fa; }
+
+    .btn {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: none;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+
+    .fuel-box {
+      background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.22);
+      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    }
+    .fuel-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 600; color: #93c5fd; margin-bottom: 8px;
+    }
+    .odo-hint { font-size: 11px; color: #4ade80; font-weight: 500; }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 100; display: none; max-width: 90vw;
+    }
+    .toast.show { display: block; }
+
+    /* History list */
+    .filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .exp-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+      padding: 12px; margin-bottom: 9px; display: flex; gap: 11px; align-items: flex-start;
+    }
+    .exp-thumb {
+      width: 52px; height: 64px; border-radius: 9px; object-fit: cover;
+      background: var(--card2); border: 1px solid var(--border); flex-shrink: 0; cursor: pointer;
+    }
+    .exp-thumb.empty {
+      display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--muted); cursor: default;
+    }
+    .exp-body { flex: 1; min-width: 0; }
+    .exp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .exp-merch { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .exp-amt { font-size: 16px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .exp-meta { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: var(--card2); border: 1px solid var(--border); color: #d1d5db;
+    }
+    .chip.asset { color: #93c5fd; border-color: rgba(59,130,246,0.35); background: var(--blue-soft); }
+    .chip.person { color: #6ee7b7; border-color: rgba(16,185,129,0.35); background: var(--green-soft); }
+    .exp-notes { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .exp-del {
+      background: none; border: none; color: #6b7280; cursor: pointer;
+      font-size: 15px; padding: 2px 6px; margin-top: 4px; float: right;
+    }
+    .exp-del:hover { color: #f87171; }
+
+    /* Summary */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 13px; }
+    .kpi span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi b { display: block; font-size: 24px; margin-top: 4px; font-weight: 700; }
+    .kpi small { font-size: 11px; color: var(--muted); }
+    .bar-row { margin-bottom: 10px; }
+    .bar-lbl { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track { height: 8px; border-radius: 999px; background: var(--card2); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--blue); }
+    .bar-fill.green { background: var(--green); }
+    .bar-fill.amber { background: var(--amber); }
+
+    /* Bottom nav */
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(16,18,24,0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      z-index: 50;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .nav button.active { color: #60a5fa; }
+    .nav button span.ico { font-size: 19px; }
+
+    /* Modal */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    }
+    .modal.show { display: flex; }
+    .modal img { max-width: 100%; max-height: 85vh; border-radius: 12px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Receipt &amp; Expense Tracker</h1>
+        <small id="subHeader">Local Home Assistant Database</small>
+      </div>
+      <button id="ocrBadge" class="ocr-pill" onclick="switchTab('summary'); setTimeout(()=>document.getElementById('settingsCard').scrollIntoView({behavior:'smooth'}), 100)">
+        Offline OCR
+      </button>
+    </header>
+
+    <!-- TAB 1: ADD EXPENSE -->
+    <section id="tab-add" class="tab active">
+      <div class="card">
+        <div class="sec-title">1. Receipt Photo (Optional)</div>
+        <div class="drop-row">
+          <label class="photo-btn">
+            <span class="ico">📷</span>
+            <span>Take Photo</span>
+            <input id="camInput" type="file" accept="image/*" capture="environment" hidden />
+          </label>
+          <label class="photo-btn">
+            <span class="ico">🖼️</span>
+            <span>Upload Image</span>
+            <input id="fileInput" type="file" accept="image/*" hidden />
+          </label>
+        </div>
+        <div id="previewBox" class="preview-box">
+          <img id="previewImg" alt="Receipt preview" />
+          <div class="preview-actions">
+            <button id="scanBtn" type="button" class="btn btn-primary" onclick="scanCurrentReceipt()">✨ Scan Receipt</button>
+            <button type="button" class="btn btn-ghost" style="width:auto;padding:10px 14px" onclick="clearReceipt()">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="expForm" class="card" onsubmit="saveExpense(event)">
+        <div class="sec-title">2. Expense Details</div>
+
+        <div class="field">
+          <label>Merchant / Description</label>
+          <input id="fMerchant" type="text" placeholder="e.g., Shell, Whole Foods, Amazon" required />
+        </div>
+
+        <div class="grid3">
+          <div class="field">
+            <label>Total ($)</label>
+            <input id="fAmount" type="number" step="0.01" min="0" placeholder="0.00" required />
+          </div>
+          <div class="field">
+            <label>Tax ($)</label>
+            <input id="fTax" type="number" step="0.01" min="0" placeholder="0.00" value="0" />
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input id="fDate" type="date" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Category</label>
+          <div class="input-row">
+            <select id="fCategory" onchange="onCategoryOrAssetChange()"></select>
+            <button type="button" class="add-mini" title="Add custom category" onclick="addMeta('categories', 'fCategory')">+</button>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Linked To (Vehicle / Tag)</label>
+            <div class="input-row">
+              <select id="fAsset" onchange="onCategoryOrAssetChange()"></select>
+              <button type="button" class="add-mini" title="Add custom vehicle/tag" onclick="addMeta('assets', 'fAsset')">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Uploaded By</label>
+            <div class="input-row">
+              <select id="fPerson"></select>
+              <button type="button" class="add-mini" title="Add person" onclick="addMeta('people', 'fPerson')">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="fuelBox" class="fuel-box" style="display:none">
+          <div class="fuel-head">
+            <span>⛽ Vehicle / Fuel Details</span>
+            <span id="odoHint" class="odo-hint"></span>
+          </div>
+          <div class="grid3">
+            <div class="field" style="margin-bottom:0">
+              <label>Gallons</label>
+              <input id="fGallons" type="number" step="0.001" min="0" placeholder="11.42" />
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>$ / Gal</label>
+              <input id="fPPG" type="number" step="0.001" min="0" placeholder="3.299" />
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>Odometer (mi)</label>
+              <input id="fOdo" type="number" step="0.1" min="0" placeholder="Auto" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="fNotes" placeholder="Optional details, items, gift recipient, tax note…"></textarea>
+        </div>
+
+        <input id="fOcrMethod" type="hidden" value="manual" />
+        <button id="saveBtn" type="submit" class="btn btn-green">Save Expense</button>
+      </form>
+    </section>
+
+    <!-- TAB 2: HISTORY -->
+    <section id="tab-history" class="tab">
+      <div class="card">
+        <div class="field">
+          <input id="qSearch" type="search" placeholder="Search merchant, notes, category…" oninput="loadExpenses()" />
+        </div>
+        <div class="filter-bar">
+          <select id="fltMonth" onchange="loadExpenses()"><option value="">All Months</option></select>
+          <select id="fltCat" onchange="loadExpenses()"><option value="">All Categories</option></select>
+          <select id="fltPerson" onchange="loadExpenses()"><option value="">All People</option></select>
+          <select id="fltAsset" onchange="loadExpenses()"><option value="">All Vehicles / Tags</option></select>
+        </div>
+        <button type="button" class="btn btn-ghost" onclick="exportCsv()">⬇ Export Filtered CSV</button>
+      </div>
+      <div id="expenseList"></div>
+    </section>
+
+    <!-- TAB 3: SUMMARY & SETTINGS -->
+    <section id="tab-summary" class="tab">
+      <div class="field">
+        <select id="sumMonth" onchange="loadSummary()"><option value="">All Time Breakdown</option></select>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span>This Month</span>
+          <b id="kpiMonth">$0.00</b>
+          <small id="kpiMonthCnt">0 expenses</small>
+        </div>
+        <div class="kpi">
+          <span id="kpiScopeLbl">All Time</span>
+          <b id="kpiTotal">$0.00</b>
+          <small id="kpiTax">Tax: $0.00</small>
+        </div>
+      </div>
+
+      <div id="fuelStatsCard" class="card" style="display:none">
+        <div class="sec-title">⛽ Vehicle Fuel Tracking</div>
+        <div id="fuelStatsBody"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">By Category</div>
+        <div id="catBars"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">By Person</div>
+        <div id="personBars"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">By Linked Vehicle / Asset</div>
+        <div id="assetBars"></div>
+      </div>
+
+      <div id="settingsCard" class="card">
+        <div class="sec-title">⚙️ Receipt Scanning Settings</div>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">
+          Works <b>100% offline</b> with local Tesseract OCR by default. Optionally paste a free
+          <a href="https://aistudio.google.com/apikey" target="_blank" style="color:#60a5fa">Gemini API Key</a>
+          below anytime to upgrade to AI Vision receipt scanning.
+        </p>
+        <div class="field">
+          <label>Gemini API Key <span id="keyStatus" style="color:#4ade80"></span></label>
+          <input id="sApiKey" type="password" placeholder="Paste Gemini API key (optional)" />
+        </div>
+        <div class="grid2">
+          <button type="button" class="btn btn-primary" onclick="saveSettings(false)">Save Key</button>
+          <button type="button" class="btn btn-danger" onclick="saveSettings(true)">Remove Key</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <button id="nav-add" class="active" onclick="switchTab('add')"><span class="ico">➕</span><span>Add</span></button>
+    <button id="nav-history" onclick="switchTab('history')"><span class="ico">🧾</span><span>History</span></button>
+    <button id="nav-summary" onclick="switchTab('summary')"><span class="ico">📊</span><span>Summary</span></button>
+  </nav>
+
+  <div id="imgModal" class="modal" onclick="this.classList.remove('show')">
+    <img id="modalImg" alt="Full receipt" />
+  </div>
+
+  <script>
+    let META = { categories: [], assets: [], people: [], odometers: {}, detected_person: "Micho", gemini_configured: false };
+    let CURRENT_FILE = null;
+
+    function toast(msg, ms = 2600) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    function fmtMoney(v) {
+      return "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      document.getElementById("nav-" + name).classList.add("active");
+      if (name === "history") loadExpenses();
+      if (name === "summary") { loadSummary(); loadSettings(); }
+    }
+
+    function fillSelect(id, items, selected, keepFirst = false) {
+      const sel = document.getElementById(id);
+      const firstOpt = keepFirst && sel.options.length ? sel.options[0].outerHTML : "";
+      sel.innerHTML = firstOpt + items.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join("");
+      if (selected && items.includes(selected)) sel.value = selected;
+    }
+
+    async function loadMeta() {
+      const res = await fetch("./api/meta");
+      META = await res.json();
+      fillSelect("fCategory", META.categories, document.getElementById("fCategory").value || "Groceries");
+      fillSelect("fAsset", META.assets, document.getElementById("fAsset").value || "None");
+      fillSelect("fPerson", META.people, document.getElementById("fPerson").value || META.detected_person);
+
+      fillSelect("fltCat", META.categories, document.getElementById("fltCat").value, true);
+      fillSelect("fltAsset", META.assets, document.getElementById("fltAsset").value, true);
+      fillSelect("fltPerson", META.people, document.getElementById("fltPerson").value, true);
+
+      if (!document.getElementById("fDate").value) {
+        document.getElementById("fDate").value = META.today;
+      }
+      const badge = document.getElementById("ocrBadge");
+      if (META.gemini_configured) {
+        badge.textContent = "✨ Gemini AI OCR";
+        badge.classList.add("ai");
+      } else {
+        badge.textContent = "Offline OCR";
+        badge.classList.remove("ai");
+      }
+      document.getElementById("subHeader").textContent = `Signed in as ${META.detected_person} · Shared HA Database`;
+      onCategoryOrAssetChange();
+    }
+
+    function onCategoryOrAssetChange() {
+      const cat = document.getElementById("fCategory").value;
+      const asset = document.getElementById("fAsset").value;
+      const isVehicle = asset.includes("RAV4") || asset.includes("Zeus") || cat === "Gas / Auto";
+      document.getElementById("fuelBox").style.display = isVehicle ? "block" : "none";
+      const odo = META.odometers?.[asset];
+      const hint = document.getElementById("odoHint");
+      const odoInput = document.getElementById("fOdo");
+      if (odo != null) {
+        hint.textContent = `HA Live: ${odo.toLocaleString()} mi`;
+        if (!odoInput.value) odoInput.value = odo;
+      } else {
+        hint.textContent = "";
+      }
+    }
+
+    async function addMeta(kind, selectId) {
+      const label = kind === "categories" ? "category" : kind === "assets" ? "vehicle / custom tag" : "person";
+      const name = prompt(`Add new ${label}:`);
+      if (!name || !name.trim()) return;
+      const r = await fetch(`./api/meta/${kind}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      if (r.ok) {
+        await loadMeta();
+        document.getElementById(selectId).value = name.trim();
+        onCategoryOrAssetChange();
+        toast(`Added "${name.trim()}"`);
+      }
+    }
+
+    function handleFileSelect(file) {
+      if (!file) return;
+      CURRENT_FILE = file;
+      const url = URL.createObjectURL(file);
+      document.getElementById("previewImg").src = url;
+      document.getElementById("previewBox").classList.add("show");
+    }
+
+    document.getElementById("camInput").addEventListener("change", e => handleFileSelect(e.target.files[0]));
+    document.getElementById("fileInput").addEventListener("change", e => handleFileSelect(e.target.files[0]));
+
+    function clearReceipt() {
+      CURRENT_FILE = null;
+      document.getElementById("camInput").value = "";
+      document.getElementById("fileInput").value = "";
+      document.getElementById("previewBox").classList.remove("show");
+      document.getElementById("fOcrMethod").value = "manual";
+    }
+
+    async function scanCurrentReceipt() {
+      if (!CURRENT_FILE) return;
+      const btn = document.getElementById("scanBtn");
+      btn.disabled = true;
+      btn.textContent = META.gemini_configured ? "Scanning with Gemini AI…" : "Scanning locally…";
+      try {
+        const fd = new FormData();
+        fd.append("file", CURRENT_FILE);
+        const r = await fetch("./api/scan", { method: "POST", body: fd });
+        const d = await r.json();
+        if (d.merchant) document.getElementById("fMerchant").value = d.merchant;
+        if (d.amount != null) document.getElementById("fAmount").value = d.amount;
+        if (d.tax != null) document.getElementById("fTax").value = d.tax;
+        if (d.date) document.getElementById("fDate").value = d.date;
+        if (d.category && META.categories.includes(d.category)) document.getElementById("fCategory").value = d.category;
+        if (d.asset && META.assets.includes(d.asset)) document.getElementById("fAsset").value = d.asset;
+        if (d.gallons != null) document.getElementById("fGallons").value = d.gallons;
+        if (d.price_per_gallon != null) document.getElementById("fPPG").value = d.price_per_gallon;
+        if (d.notes) document.getElementById("fNotes").value = d.notes;
+        document.getElementById("fOcrMethod").value = d.ocr_method || "tesseract";
+        onCategoryOrAssetChange();
+        toast(d.warning ? d.warning : `Scanned via ${d.ocr_method || "OCR"} — review & save!`);
+      } catch (err) {
+        toast("Scan failed — you can still enter details manually.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ Scan Receipt";
+      }
+    }
+
+    async function saveExpense(e) {
+      e.preventDefault();
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+      try {
+        const fd = new FormData();
+        fd.append("merchant", document.getElementById("fMerchant").value);
+        fd.append("amount", document.getElementById("fAmount").value);
+        fd.append("tax", document.getElementById("fTax").value || "0");
+        fd.append("date", document.getElementById("fDate").value);
+        fd.append("category", document.getElementById("fCategory").value);
+        fd.append("asset", document.getElementById("fAsset").value);
+        fd.append("person", document.getElementById("fPerson").value);
+        fd.append("gallons", document.getElementById("fGallons").value);
+        fd.append("price_per_gallon", document.getElementById("fPPG").value);
+        fd.append("odometer", document.getElementById("fOdo").value);
+        fd.append("notes", document.getElementById("fNotes").value);
+        fd.append("ocr_method", document.getElementById("fOcrMethod").value);
+        if (CURRENT_FILE) fd.append("receipt", CURRENT_FILE);
+
+        const r = await fetch("./api/expenses", { method: "POST", body: fd });
+        if (!r.ok) throw new Error("Save failed");
+
+        document.getElementById("expForm").reset();
+        document.getElementById("fDate").value = META.today;
+        document.getElementById("fPerson").value = META.detected_person;
+        clearReceipt();
+        onCategoryOrAssetChange();
+        toast("Expense saved!");
+      } catch (err) {
+        toast("Could not save expense.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Expense";
+      }
+    }
+
+    function filterParams() {
+      const p = new URLSearchParams();
+      const m = document.getElementById("fltMonth").value;
+      const c = document.getElementById("fltCat").value;
+      const per = document.getElementById("fltPerson").value;
+      const a = document.getElementById("fltAsset").value;
+      const q = document.getElementById("qSearch").value.trim();
+      if (m) p.set("month", m);
+      if (c) p.set("category", c);
+      if (per) p.set("person", per);
+      if (a) p.set("asset", a);
+      if (q) p.set("q", q);
+      return p.toString();
+    }
+
+    async function loadExpenses() {
+      const sumRes = await fetch("./api/summary");
+      const sum = await sumRes.json();
+      fillSelect("fltMonth", sum.months || [], document.getElementById("fltMonth").value, true);
+
+      const res = await fetch(`./api/expenses?${filterParams()}`);
+      const data = await res.json();
+      const list = document.getElementById("expenseList");
+      if (!data.expenses.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted)">No expenses found yet.</div>`;
+        return;
+      }
+      list.innerHTML = data.expenses.map(e => `
+        <div class="exp-item">
+          ${e.receipt_filename
+            ? `<img class="exp-thumb" src="./api/receipts/${e.receipt_filename}" onclick="openModal('./api/receipts/${e.receipt_filename}')" alt="Receipt" />`
+            : `<div class="exp-thumb empty">🧾</div>`}
+          <div class="exp-body">
+            <div class="exp-top">
+              <div class="exp-merch">${e.merchant}</div>
+              <div class="exp-amt">${fmtMoney(e.amount)}</div>
+            </div>
+            <div class="exp-meta">
+              <span>${e.date}</span>
+              <span class="chip">${e.category}</span>
+              ${e.asset && e.asset !== "None" ? `<span class="chip asset">${e.asset}</span>` : ""}
+              <span class="chip person">${e.person}</span>
+            </div>
+            ${e.gallons ? `<div class="exp-notes">⛽ ${e.gallons} gal${e.price_per_gallon ? ` @ $${e.price_per_gallon}/gal` : ""}${e.odometer ? ` · ${Number(e.odometer).toLocaleString()} mi` : ""}</div>` : ""}
+            ${e.notes ? `<div class="exp-notes">${e.notes}</div>` : ""}
+            <button class="exp-del" title="Delete expense" onclick="delExpense(${e.id})">🗑 Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function delExpense(id) {
+      if (!confirm("Delete this expense and its receipt?")) return;
+      await fetch(`./api/expenses/${id}`, { method: "DELETE" });
+      toast("Deleted");
+      loadExpenses();
+    }
+
+    function openModal(src) {
+      document.getElementById("modalImg").src = src;
+      document.getElementById("imgModal").classList.add("show");
+    }
+
+    function exportCsv() {
+      window.location.href = `./api/export.csv?${filterParams()}`;
+    }
+
+    function renderBars(elId, rows, colorClass = "") {
+      const el = document.getElementById(elId);
+      if (!rows || !rows.length) {
+        el.innerHTML = `<div style="font-size:13px;color:var(--muted)">No data yet.</div>`;
+        return;
+      }
+      const maxVal = Math.max(...rows.map(r => r.total), 1);
+      el.innerHTML = rows.map(r => `
+        <div class="bar-row">
+          <div class="bar-lbl">
+            <span>${r.label} <small style="color:var(--muted)">(${r.count})</small></span>
+            <b>${fmtMoney(r.total)}</b>
+          </div>
+          <div class="bar-track"><div class="bar-fill ${colorClass}" style="width:${Math.max(4, (r.total / maxVal) * 100)}%"></div></div>
+        </div>
+      `).join("");
+    }
+
+    async function loadSummary() {
+      const m = document.getElementById("sumMonth").value;
+      const res = await fetch(`./api/summary${m ? `?month=${encodeURIComponent(m)}` : ""}`);
+      const d = await res.json();
+      fillSelect("sumMonth", d.months || [], m, true);
+
+      document.getElementById("kpiMonth").textContent = fmtMoney(d.this_month_total);
+      document.getElementById("kpiMonthCnt").textContent = `${d.this_month_count} expenses`;
+      document.getElementById("kpiScopeLbl").textContent = m || "All Time";
+      document.getElementById("kpiTotal").textContent = fmtMoney(d.total);
+      document.getElementById("kpiTax").textContent = `Tax: ${fmtMoney(d.tax)} · ${d.count} items`;
+
+      renderBars("catBars", d.by_category, "");
+      renderBars("personBars", d.by_person, "green");
+      renderBars("assetBars", d.by_asset, "amber");
+
+      const fuelCard = document.getElementById("fuelStatsCard");
+      if (d.fuel_summary && d.fuel_summary.length) {
+        fuelCard.style.display = "block";
+        document.getElementById("fuelStatsBody").innerHTML = d.fuel_summary.map(f => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+            <div><b>${f.asset}</b><br><small style="color:var(--muted)">${f.fillups} fill-ups · ${f.total_gallons} gal</small></div>
+            <div style="text-align:right"><b>${fmtMoney(f.total_spend)}</b><br><small style="color:#4ade80">${f.avg_ppg ? `$${f.avg_ppg}/gal` : ""}${f.avg_mpg ? ` · ${f.avg_mpg} MPG` : ""}</small></div>
+          </div>
+        `).join("");
+      } else {
+        fuelCard.style.display = "none";
+      }
+    }
+
+    async function loadSettings() {
+      const r = await fetch("./api/settings");
+      const d = await r.json();
+      document.getElementById("keyStatus").textContent = d.gemini_configured ? `Active (${d.gemini_key_masked})` : "Not set (using offline OCR)";
+    }
+
+    async function saveSettings(clearKey) {
+      const key = clearKey ? "" : document.getElementById("sApiKey").value.trim();
+      if (!clearKey && !key) { toast("Paste a Gemini API key first."); return; }
+      await fetch("./api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gemini_api_key: key }),
+      });
+      document.getElementById("sApiKey").value = "";
+      await loadSettings();
+      await loadMeta();
+      toast(clearKey ? "Gemini key removed — using offline OCR" : "Gemini API key saved!");
+    }
+
+    loadMeta();
+  </script>
+</body>
+</html>
