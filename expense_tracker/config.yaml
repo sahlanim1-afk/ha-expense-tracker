@@ -1,0 +1,26 @@
+name: "Expense & Receipt Tracker"
+version: "1.0.0"
+slug: "expense_tracker"
+description: "Snap receipts, auto-scan with offline OCR or optional Gemini AI, categorize expenses, link to vehicles/assets, and track spending by person."
+url: "https://github.com/sahlanim1-afk/ha-expense-tracker"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8129
+panel_icon: "mdi:receipt-text-outline"
+panel_title: "Expenses"
+homeassistant_api: true
+ports:
+  8129/tcp: 8129
+ports_description:
+  8129/tcp: "Standalone PWA / Direct Web UI"
+options:
+  gemini_api_key: ""
+  gemini_model: "gemini-2.5-flash"
+schema:
+  gemini_api_key: password?
+  gemini_model: str?
